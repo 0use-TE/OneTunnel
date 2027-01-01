@@ -11,11 +11,11 @@ android {
         applicationId = "dev.dsh.onetunnel"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "0.3.23-alpha"
+        versionCode = 28
+        versionName = "0.4.0"
         ndk { abiFilters += "arm64-v8a" }
     }
-    buildFeatures { compose = true; aidl = false; renderScript = false }
+    buildFeatures { buildConfig = true; compose = true; aidl = false; renderScript = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -31,4 +31,5 @@ dependencies {
     implementation("org.yaml:snakeyaml:2.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

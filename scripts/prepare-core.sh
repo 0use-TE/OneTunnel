@@ -13,7 +13,7 @@ rm -f "$root/upstream/mihomo/adapter/outbound/onetunnel_tailscale_forward.go" "$
 for overlay in onetunnel_forward.go onetunnel_forward_test.go onetunnel_forward_all.go onetunnel_forward_all_test.go onetunnel_packet.go onetunnel_wireguard.go onetunnel_wireguard_test.go onetunnel_tailscale_all_test.go onetunnel_inbound_parser_test.go; do
   cp "$root/native/overlay/$overlay" "$root/upstream/mihomo/adapter/outbound/$overlay"
 done
-for patch_name in android-vpnservice.patch tailscale-inbound.patch wireguard-inbound.patch all-port-inbound.patch; do
+for patch_name in activity.patch android-vpnservice.patch tailscale-inbound.patch wireguard-inbound.patch all-port-inbound.patch; do
 patch="$root/native/overlay/$patch_name"
 if ! git -C "$root/upstream/mihomo" apply --unidiff-zero --reverse --check "$patch" 2>/dev/null; then
   git -C "$root/upstream/mihomo" apply --unidiff-zero --check "$patch"

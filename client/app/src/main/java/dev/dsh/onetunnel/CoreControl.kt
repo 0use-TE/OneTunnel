@@ -30,6 +30,23 @@ class CoreControl(private val context: Context) : ServiceConnection {
     var reloadQueued by mutableStateOf(false); private set
     val updating: Boolean get() = reloadQueued || reloading
     var reloadFailed by mutableStateOf(false); private set
+    var traffic by mutableStateOf<String?>(null); private set
+    var trafficError by mutableStateOf(""); private set
+    private var activityMode = ""
+    fun clearTraffic() {
+        traffic = null
+        trafficError = ""
+        activityMode = ""
+        pending.entries.removeAll { it.value.second.startsWith("clash-") }
+    }
+    fun refreshTraffic(recent: Boolean) {
+        val mode = if (recent) "clash-recent" else "clash-active"
+        if (mode != activityMode) { clearTraffic(); activityMode = mode }
+        request("", mode)
+    }
+    fun disconnectFlow(id: String, generation: String) {
+        if (!request(id, "clash-disconnect", generation)) trafficError = "暂时无法断开，请重试"
+    }
     private var bound = false
     private var server: Messenger? = null
     private var sequence = 0
@@ -40,6 +57,13 @@ class CoreControl(private val context: Context) : ServiceConnection {
     private val replies = Messenger(Handler(Looper.getMainLooper()) { message ->
         if (message.what != TunnelService.CONTROL_RESPONSE) return@Handler false
         val request = pending.remove(message.arg1) ?: return@Handler true
+        if (request.second.startsWith("clash-")) {
+            val raw = message.data.getString("result").orEmpty()
+            if (request.second == "clash-disconnect") {
+                trafficError = runCatching { JSONObject(raw).optString("error") }.getOrDefault("断开失败")
+            } else if (request.second == activityMode) traffic = raw
+            return@Handler true
+        }
         if (request.second == "reload") reloading = false
         runCatching {
             val result = JSONObject(message.data.getString("result").orEmpty())
@@ -96,23 +120,23 @@ class CoreControl(private val context: Context) : ServiceConnection {
     }
     override fun onBindingDied(name: ComponentName?) { onServiceDisconnected(name); unbind() }
     override fun onNullBinding(name: ComponentName?) { onServiceDisconnected(name); unbind() }
-    fun request(name: String, action: String): Boolean {
+    fun request(name: String, action: String, generation: String = ""): Boolean {
         val remote = server ?: return false
         if (updating) return false
-        if (pending.values.any { it.first == name }) return false
+        if (pending.values.any { it.first == name && it.second.startsWith("clash-") == action.startsWith("clash-") }) return false
         val id = ++sequence
         pending[id] = name to action
         if (action == "login") loginFlow.begin(name)
         if (action == "reload") { reloading = true; reloadFailed = false }
         return runCatching {
             remote.send(Message.obtain(null, TunnelService.CONTROL_REQUEST).apply {
-                arg1 = id; replyTo = replies; data = Bundle().apply { putString("name", name); putString("action", action) }
+                arg1 = id; replyTo = replies; data = Bundle().apply { putString("name", name); putString("action", action); putString("target", name); putString("generation", generation) }
             })
             handler.postDelayed({ if (pending.remove(id) != null) {
-                error = "核心请求超时，请重试。"
+                if (action.startsWith("clash-")) trafficError = "请求超时，请重试" else error = "核心请求超时，请重试。"
                 if (action == "login") loginFlow.cancel(name)
                 if (action == "reload") { reloading = false; reloadFailed = true }
-            } }, if (action == "reload") 120_000 else 35_000)
+            } }, if (action == "reload") 120_000 else if (action.startsWith("clash-")) 5_000 else 35_000)
             true
         }.getOrElse { pending.remove(id); if (action == "login") loginFlow.cancel(name); if (action == "reload") { reloading = false; reloadFailed = true }; error = "无法连接核心服务。"; false }
     }

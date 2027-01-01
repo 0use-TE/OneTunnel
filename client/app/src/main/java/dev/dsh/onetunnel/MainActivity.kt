@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         DisposableEffect(advanced, tab, wgPreview != null, subscriptionDialog, clashPreview != null, addTailscale, editingConnection, editingSubscription, clashPage) {
-            if (advanced || clashPage || tab == 3 || wgPreview != null || subscriptionDialog || clashPreview != null || addTailscale || editingConnection != null || editingSubscription != null) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            if (advanced || clashPage || tab == 4 || tab == 3 || wgPreview != null || subscriptionDialog || clashPreview != null || addTailscale || editingConnection != null || editingSubscription != null) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
         }
@@ -347,17 +347,22 @@ class MainActivity : ComponentActivity() {
             else message = "扫描已取消或相机权限未开启，可改用二维码图片导入。"
         }
         MaterialTheme(colorScheme = colors) {
+            val updates = remember { AppUpdates(this) }
+            UpdatePrompt(updates, foreground.value)
             Scaffold(containerColor = colors.background,
                 topBar = { TopAppBar(
-                    title = { Text(if (clashPage) "Clash 代理" else if (advanced) "高级配置" else listOf("OneTunnel", "分流规则", "端口转发", "设置")[tab], fontWeight = FontWeight.Bold) },
+                    title = { Text(if (clashPage) "Clash 代理" else if (advanced) "高级配置" else listOf("OneTunnel", "分流规则", "端口转发", "设置", "网络活动")[tab], fontWeight = FontWeight.Bold) },
                     navigationIcon = { if (advanced || clashPage) IconButton(onClick = { if (clashPage) clashPage = false else advanced = false }) { Icon(Icons.Default.ArrowBack, "返回") } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background)
                 ) },
                 bottomBar = { Column {
                     if (!advanced && !clashPage) NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
-                    listOf("连接", "规则", "转发", "设置").forEachIndexed { index, label ->
+                    listOf(0 to "连接", 4 to "活动", 1 to "规则", 2 to "转发", 3 to "设置").forEach { (index, label) ->
                         NavigationBarItem(selected = tab == index, onClick = { tab = index },
-                            icon = { Icon(listOf(Icons.Default.Home, Icons.Default.List, Icons.AutoMirrored.Filled.ArrowForward, Icons.Default.Settings)[index], label) },
+                            icon = {
+                                if (index == 4) Icon(painterResource(R.drawable.ic_activity), label)
+                                else Icon(listOf(Icons.Default.Home, Icons.Default.List, Icons.AutoMirrored.Filled.ArrowForward, Icons.Default.Settings)[index], label)
+                            },
                             label = { Text(label) })
                     }
                 } } }
@@ -380,6 +385,8 @@ class MainActivity : ComponentActivity() {
                             update = source?.let { subscription -> { fetchSubscription(subscription.name, subscription.url) } },
                             modifier = Modifier.weight(1f))
                     }
+                } else if (!advanced && tab == 4) {
+                    ActivityPage(core, status.state == "running", foreground.value)
                 } else if (!advanced && tab == 2) {
                     PortForwardPage(text, canToggle, message.ifBlank { core.error },
                         addConnection = { tab = 0; addConnection = true }, save = { applyChange(it) },
@@ -516,6 +523,8 @@ class MainActivity : ComponentActivity() {
                                     Text("OneTunnel", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                 }
                             }
+                            SectionLabel("应用更新")
+                            UpdateSettings(updates)
                             SectionLabel("外观")
                             Panel {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

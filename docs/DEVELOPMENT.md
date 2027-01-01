@@ -51,7 +51,7 @@ export PATH="$HOME/dsh-android/tools/gradle-8.7/bin:$PATH"
 BUILD_PROXY=127.0.0.1:7890 bash scripts/build-client-termux.sh
 ```
 
-脚本只编译，不安装或运行 APK。原生编译较慢，限制编译并发以减少内存占用。APK 仅 ARM64，最低 Android 8，compile/target API 34 是兼容性验证基线，不代表满足当前商店要求。构建产物使用开发签名，不应作为正式发布密钥。
+脚本只编译，不安装或运行 APK。原生编译较慢，限制编译并发以减少内存占用。APK 仅 ARM64，最低 Android 8，compile/target API 34 是兼容性验证基线，不代表满足当前商店要求。该脚本输出调试包。0.4.0 正式版使用 assembleRelease 构建后单独签名，沿用历史开发证书以支持原安装升级。后续发布必须匹配现有证书，不能用另一台机器自动生成的 debug.keystore 替代。
 
 ## Windows 原生编译
 
@@ -82,7 +82,7 @@ Termux 用户名可通过 `whoami` 查询。使用对应连接的本机地址；
 
 实机验收和已验证范围以 [构建记录](BUILD_RESULT.md) 与 [测试清单](USER_TEST_CHECKLIST.md) 为准。当前优先检查升级后启动、手动启停、锁屏、网络切换、WG 入站和快捷入口首次授权。
 
-后续方向包括订阅定时更新、加密备份与恢复、按应用分流、正式签名与发布流程、更多 ABI，以及完整 IP 入站。尚未实现的能力不作为已支持功能介绍。
+后续方向包括订阅定时更新、加密备份与恢复、按应用分流、独立发布密钥迁移、更多 ABI，以及完整 IP 入站。尚未实现的能力不作为已支持功能介绍。
 
 ## 许可证与来源
 

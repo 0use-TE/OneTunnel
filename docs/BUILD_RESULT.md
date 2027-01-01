@@ -1,5 +1,11 @@
 # 构建与静态验证记录
 
+## 0.4.0 正式版
+
+- 新增「活动」与 GitHub Releases 应用更新。ARM64 编译完成，干净上游应用活动补丁后与本次编译源码一致。两项内核活动测试通过，覆盖直连包装、出口顺序、关闭去重、会话清空与最近 200 条。Release 单元测试 110 项通过，lintRelease 为 0 错误、7 警告。用 GitHub 返回的 0.3.23-alpha 数据验证了更新解析和同版不提示。
+- `OneTunnel-0.4.0-arm64.apk`，versionCode 28，24,718,449 字节，SHA-256 为 `a0c4c54119d7c119399e64bfc47c8987eb8b2cfc2eaa0241674cb74718d93552`。Release 构建未开启调试，包名及签名证书与 0.3.23-alpha 一致，v2/v3 签名和 zipalign 校验通过，包内原生库已逐字节比对。
+- 未连接 Android 设备，未进行覆盖安装、实际 VPN 分流、界面或系统安装确认测试。
+
 ## 0.3.23-alpha：参照 CMFA 的测速配置继承与错误诊断（2026-11-21）
 
 - 用户反馈多数节点探测失败但实际访问可用，尚未对比 CMFA。核对固定 CMFA `6e635124cc72f8c102b7e76d849c384deba28b3f` 的 `native/tunnel/connectivity.go`：其组测速调用各来源 Provider.HealthCheck，底层同样使用 Mihomo URLTest / HTTP HEAD，健康检查默认五秒。不能仅据此断言当前节点异常来自时间过短。

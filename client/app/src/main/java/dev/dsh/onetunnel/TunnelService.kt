@@ -53,7 +53,7 @@ class TunnelService : VpnService() {
         val name = message.data.getString("name").orEmpty()
         val action = message.data.getString("action").orEmpty()
         val requestId = message.arg1
-        if (action in listOf("clash-state", "clash-select", "clash-delay", "clash-cancel")) {
+        if (action in listOf("clash-state", "clash-select", "clash-delay", "clash-cancel", "clash-active", "clash-recent", "clash-disconnect")) {
             val target = message.data.getString("target").orEmpty()
             val generation = message.data.getString("generation").orEmpty()
             if (name.length <= 512 && target.length <= 512 && generation.length <= 32)

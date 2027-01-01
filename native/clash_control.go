@@ -21,6 +21,7 @@ var clashProbes = make(chan struct{}, 4)
 var clashProbePolicies proxycontrol.ProbePolicies
 
 func rotateClashSession() {
+	clearRecent()
 	cancelClash()
 	clashGeneration++
 	clashContext, cancelClash = context.WithCancel(context.Background())
@@ -55,12 +56,22 @@ func GoClashAction(actionText, groupText, targetText, generationText *C.char) (r
 		return clashError("请先开启 OneTunnel")
 	}
 	generation := strconv.FormatUint(clashGeneration, 10)
+	if action == "active" || action == "recent" {
+		unlock()
+		return clashJSON(activitySnapshot(action == "recent", generation))
+	}
 	if action != "state" && expected != generation {
 		unlock()
 		return clashError("配置已变化，请刷新代理页")
 	}
 	proxies := tunnel.Proxies()
 	switch action {
+	case "disconnect":
+		unlock()
+		if !disconnectFlow(target) {
+			return clashError("连接已结束或无法断开")
+		}
+		return clashJSON(map[string]bool{"disconnected": true})
 	case "cancel":
 		cancelClash()
 		clashContext, cancelClash = context.WithCancel(context.Background())

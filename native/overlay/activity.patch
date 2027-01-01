@@ -1,0 +1,56 @@
+diff --git a/adapter/outbound/base.go b/adapter/outbound/base.go
+index d6942ba..9780dd1 100644
+--- a/adapter/outbound/base.go
++++ b/adapter/outbound/base.go
+@@ -226,0 +227 @@ type conn struct {
++	exitType    string
+@@ -245,0 +247,2 @@ func (c *conn) RemoteDestination() string {
++func (c *conn) OneTunnelExit() string { return c.exitType }
++
+@@ -256,0 +260,3 @@ func (c *conn) AppendToChains(a C.ProxyAdapter) {
++	if len(c.chain) == 0 {
++		c.exitType = a.Type().String()
++	}
+@@ -293 +299 @@ func NewConn(c net.Conn, a C.ProxyAdapter) C.Conn {
+-	cc := &conn{N.NewExtendedConn(c), nil, nil, a.Addr()}
++	cc := &conn{N.NewExtendedConn(c), "", nil, nil, a.Addr()}
+@@ -299,0 +306 @@ type packetConn struct {
++	exitType    string
+@@ -317,0 +325,2 @@ func (c *packetConn) RemoteDestination() string {
++func (c *packetConn) OneTunnelExit() string { return c.exitType }
++
+@@ -328,0 +338,3 @@ func (c *packetConn) AppendToChains(a C.ProxyAdapter) {
++	if len(c.chain) == 0 {
++		c.exitType = a.Type().String()
++	}
+@@ -364 +376 @@ func NewPacketConn(pc net.PacketConn, a ProxyAdapter) C.PacketConn {
+-	cpc := &packetConn{epc, nil, nil, a.Name(), utils.NewUUIDV4().String(), a.Addr(), a.ResolveUDP}
++	cpc := &packetConn{epc, "", nil, nil, a.Name(), utils.NewUUIDV4().String(), a.Addr(), a.ResolveUDP}
+diff --git a/constant/adapters.go b/constant/adapters.go
+index 9b0b70c..fcf5668 100644
+--- a/constant/adapters.go
++++ b/constant/adapters.go
+@@ -70,0 +71 @@ type Connection interface {
++	OneTunnelExit() string
+diff --git a/tunnel/statistic/manager.go b/tunnel/statistic/manager.go
+index c69746d..35a78fe 100644
+--- a/tunnel/statistic/manager.go
++++ b/tunnel/statistic/manager.go
+@@ -11,0 +12,2 @@ import (
++var OneTunnelClosed func(Tracker)
++
+@@ -45 +47,3 @@ func (m *Manager) Leave(c Tracker) {
+-	m.connections.Delete(c.ID())
++	if _, ok := m.connections.LoadAndDelete(c.ID()); ok && OneTunnelClosed != nil {
++		OneTunnelClosed(c)
++	}
+diff --git a/tunnel/statistic/tracker.go b/tunnel/statistic/tracker.go
+index 2fbb1cf..c09dfa3 100644
+--- a/tunnel/statistic/tracker.go
++++ b/tunnel/statistic/tracker.go
+@@ -24,0 +25 @@ type TrackerInfo struct {
++	ExitType      string          `json:"-"`
+@@ -128,0 +130 @@ func NewTCPTracker(conn C.Conn, manager *Manager, metadata *C.Metadata, rule C.R
++			ExitType:      conn.OneTunnelExit(),
+@@ -220,0 +223 @@ func NewUDPTracker(conn C.PacketConn, manager *Manager, metadata *C.Metadata, ru
++			ExitType:      conn.OneTunnelExit(),
